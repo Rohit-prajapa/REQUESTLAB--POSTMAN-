@@ -1,0 +1,58 @@
+
+services:
+  postgres:
+    image: postgres:18
+    container_name: apiforge-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_USER: apiforge
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?PostgreSQL password missing}
+      POSTGRES_DB: apiforge
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    volumes:
+      - apiforge_postgres_data:/var/lib/postgresql
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U apiforge -d apiforge
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:8
+    container_name: apiforge-redis
+    restart: unless-stopped
+
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Redis password missing}
+
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --requirepass
+      - ${REDIS_PASSWORD}
+
+    ports:
+      - "127.0.0.1:6380:6379"
+
+    volumes:
+      - apiforge_redis_data:/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG'
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  apiforge_postgres_data:
+  apiforge_redis_data:

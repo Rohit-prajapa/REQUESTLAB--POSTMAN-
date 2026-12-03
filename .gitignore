@@ -1,0 +1,239 @@
+
+node_modules/
+.next/
+out/
+dist/
+build/
+
+.env
+.env.*
+!.env.example
+
+!.env.local.example
+
+coverage/
+*.log
+
+.DS_Store
+Thumbs.db
+
+.vscode/
+.idea/
+
+*.pem
+*.key
+
+```
+
+This prevents credentials, dependencies and build artifacts from being committed.
+
+Initialize Git:
+
+```cmd
+git init
+
+git add .
+
+git status
+```
+
+Check carefully that neither `.env` nor `.env.local` appears in the staged files.
+
+Then:
+
+```cmd
+git commit -m "chore: initialize APIForge project"
+```
+
+If Git asks for your identity, configure your Git username and email.
+
+## 11. Final project structure
+
+Your repository should now look approximately like this:
+
+```text
+APIForge/
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   └── app/
+│   │       ├── page.tsx
+│   │       ├── layout.tsx
+│   │       └── globals.css
+│   ├── .env.local
+│   └── package.json
+│
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   │   └── env.ts
+│   │   ├── controllers/
+│   │   ├── middleware/
+│   │   │   └── error-handler.ts
+│   │   ├── routes/
+│   │   │   └── health.routes.ts
+│   │   ├── security/
+│   │   ├── services/
+│   │   └── server.ts
+│   ├── .env
+│   ├── .env.example
+│   ├── package.json
+│   └── tsconfig.json
+│
+├── docker-compose.yml
+├── .env
+├── .gitignore
+└── package.json
+```
+
+## 12. Run APIForge locally
+
+Now comes the exciting part: running our first version.
+
+**First, start Docker services:**
+
+```cmd
+docker compose up -d
+```
+
+Check:
+
+```cmd
+docker ps
+```
+
+**Second, start the application:**
+
+From the root APIForge directory:
+
+```cmd
+npm run dev
+```
+
+This starts both services simultaneously.
+
+<box border radius="lg" padding={3} gap={3}>
+  <title size="lg">Expected local services</title>
+  <row align="center" justify="between">
+    **Frontend**
+    <badge color="success">Port 3000</badge>
+  </row>
+  <text color="secondary" size="sm">http://localhost:3000</text>
+  <divider color="subtle"/>
+  <row align="center" justify="between">
+    **Backend**
+    <badge color="success">Port 4000</badge>
+  </row>
+  <text color="secondary" size="sm">http://localhost:4000</text>
+  <divider color="subtle"/>
+  <row align="center" justify="between">
+    **PostgreSQL**
+    <badge color="success">Port 5432</badge>
+  </row>
+  <divider color="subtle"/>
+  <row align="center" justify="between">
+    **Redis**
+    <badge color="success">Port 6379</badge>
+  </row>
+</box>
+
+Open these URLs in your browser:
+
+1. Frontend: [http://localhost:3000](http://localhost:3000)
+2. Backend: [http://localhost:4000](http://localhost:4000)
+3. Health check: [http://localhost:4000/api/health](http://localhost:4000/api/health)
+
+Expected health-check response:
+
+```json
+{
+  "success": true,
+  "message": "APIForge backend is running",
+  "service": "apiforge-api",
+  "timestamp": "2026-12-01T..."
+}
+```
+
+The frontend's System Status section should show Online.
+
+## 13. Two small configuration checks
+
+Before committing the Docker setup, make these adjustments.
+
+**A. Redis health check**
+
+In `docker-compose.yml`, add this under the Redis service:
+
+```yaml
+environment:
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+```
+
+This makes the password available to its health-check command.
+
+**B. Improve `.gitignore`**
+
+Add this line:
+
+```gitignore
+!**/.env.example
+```
+
+This ensures the backend example environment file can be committed without exposing actual credentials.
+
+---
+
+# 14. Day 1 completion checklist
+
+{@body const tasks = ["Created APIForge repository","Created Next.js frontend","Created Express + TypeScript backend","Configured environment variables","Added Helmet, CORS and rate limiting","Created health-check endpoint","Started PostgreSQL with Docker","Started Redis with Docker","Connected frontend to backend","Initialized Git repository"]}
+{@body const [done,setDone] = DIL.useState([])}
+<box border radius="lg" padding={3} gap={3}>
+  <row align="center" justify="between">
+    **Your development progress**
+    <title color="success" size="xl" tabularNums>{done.length}/{tasks.length}</title>
+  </row>
+  <box background="surface-tertiary" height="8px" radius="full" clip>
+    <box height="8px" background="#16A34A" radius="full" width={`${done.length/tasks.length*100}%`}/>
+  </box>
+  {#each tasks as task,i}
+    <checkbox key={i} checked={done.includes(i)} onChange={v=>setDone(old=>v?[...old,i]:old.filter(x=>x!==i))}>{task}</checkbox>
+  {/each}
+  <text color="secondary" size="xs">Mark each task when you have verified it on your machine.</text>
+</box>
+
+# 15. What we will build on Day 2
+
+<AsyncImage query="professional dark mode Postman style API request testing workspace HTTP method URL headers body JSON response editor modern UI" aspectRatio="16:9" width="100%"/>
+
+Our next milestone is the actual API testing engine.
+
+| Feature | What we will implement |
+|---|---|
+| Request builder | URL and HTTP method |
+| Headers | Add, edit and delete headers |
+| Params | Query parameters |
+| Body | JSON, text and form data |
+| Response | JSON, HTML and text viewer |
+| Metrics | Status, response time and size |
+| History | Recently executed requests |
+
+We will build a secure, isolated request-execution service, with SSRF protection, redirect validation, DNS/IP checks and strict timeouts before allowing public users to execute arbitrary API requests.
+
+Later, we'll add authentication, Prisma database models, collections, workspaces, automated tests and deployment.
+
+---
+
+## Your first task
+
+Don't jump to Day 2 yet. First, get Day 1 working.
+
+When you run the application, send me:
+
+1. Screenshot of your APIForge frontend.
+2. Screenshot of your terminal showing both frontend and backend running.
+3. Output of `docker ps`.
+
+I'll help you fix any errors before we proceed.
+
+**Our objective is to make APIForge a publicly usable developer product, not just a project that runs on localhost.**

@@ -1,0 +1,107 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum HttpMethod {
+  GET
+  POST
+  PUT
+  PATCH
+  DELETE
+  HEAD
+  OPTIONS
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String
+  name         String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  collections  Collection[]
+  environments Environment[]
+  sessions     AuthSession[]
+}
+
+model Collection {
+  id          String       @id @default(uuid())
+  name        String
+  description String?
+  userId      String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  requests    ApiRequest[]
+}
+
+model ApiRequest {
+  id           String       @id @default(uuid())
+  name         String
+  method       HttpMethod   @default(GET)
+  url          String
+
+  // Request configuration
+  queryParams  Json?
+  body         Json?
+
+  collectionId String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  collection   Collection   @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  headers      RequestHeader[]
+}
+
+model RequestHeader {
+  id        String     @id @default(uuid())
+  key       String
+  value     String
+  enabled   Boolean    @default(true)
+  requestId String
+
+  request   ApiRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+}
+
+model Environment {
+  id        String             @id @default(uuid())
+  name      String
+  userId    String
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  variables EnvironmentVariable[]
+}
+
+model EnvironmentVariable {
+  id            String      @id @default(uuid())
+  key           String
+  value         String
+  enabled       Boolean     @default(true)
+  environmentId String
+
+  environment   Environment @relation(fields: [environmentId], references: [id], onDelete: Cascade)
+}
+
+model AuthSession {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
+  userId     String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
